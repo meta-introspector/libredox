@@ -15,12 +15,12 @@ pub mod error {
     }
 
     impl Error {
-        pub fn new(errno: i32) -> Self {
+        pub fn new(errno: errno::Errno) -> Self {
             Self {
                 errno: errno.try_into().unwrap_or(u16::MAX),
             }
         }
-        pub fn errno(self) -> i32 {
+        pub fn errno(self) -> errno::Errno {
             self.errno.into()
         }
         pub fn is_wouldblock(self) -> bool {
@@ -108,84 +108,295 @@ pub mod error {
 }
 
 pub mod flag {
-    pub use libc::{
-        O_ACCMODE, O_APPEND, O_ASYNC, O_CLOEXEC, O_CREAT, O_DIRECTORY, O_EXCL, O_FSYNC, O_NOFOLLOW,
-        O_NONBLOCK, O_PATH, O_RDONLY, O_RDWR, O_TRUNC, O_WRONLY,
-    };
+    pub type Flagno = u32;
+    pub type Signo = usize;
+    use core::ffi::c_int;
 
-    pub use libc::{CLOCK_MONOTONIC, CLOCK_REALTIME};
+    // O_flags are all in the upper 16 bits, so they can be combined with mode flags in the lower 16 bits.
+    pub const O_RDONLY: Flagno = 0x0001_0000;
+    pub const O_WRONLY: Flagno = 0x0002_0000;
+    pub const O_RDWR: Flagno = 0x0003_0000;
+    pub const O_ACCMODE: Flagno = 0x0003_0000;
+    pub const O_NONBLOCK: Flagno = 0x0004_0000;
+    pub const O_APPEND: Flagno = 0x0008_0000;
+    pub const O_SHLOCK: Flagno = 0x0010_0000;
+    pub const O_EXLOCK: Flagno = 0x0020_0000;
+    pub const O_ASYNC: Flagno = 0x0040_0000;
+    pub const O_FSYNC: Flagno = 0x0080_0000;
+    pub const O_CLOEXEC: Flagno = 0x0100_0000;
+    pub const O_CREAT: Flagno = 0x0200_0000;
+    pub const O_TRUNC: Flagno = 0x0400_0000;
+    pub const O_EXCL: Flagno = 0x0800_0000;
+    pub const O_DIRECTORY: Flagno = 0x1000_0000;
+    pub const O_PATH: Flagno = 0x2000_0000;
+    pub const O_SYMLINK: Flagno = 0x4000_0000;
+    pub const O_NOFOLLOW: Flagno = 0x8000_0000;
 
-    pub use libc::{SIG_BLOCK, SIG_SETMASK, SIG_UNBLOCK};
+    pub const CLOCK_REALTIME: Flagno = 1;
+    pub const CLOCK_MONOTONIC: Flagno = 4;
 
-    pub use libc::{
-        SIGABRT,
-        SIGALRM,
-        SIGBUS,
-        SIGCHLD,
-        SIGCONT,
-        SIGFPE,
-        // TODO: Const rather than use, to convert to u32
-        SIGHUP,
-        SIGILL,
-        SIGINT,
-        SIGIO,
-        SIGKILL,
-        SIGPIPE,
-        SIGPROF,
-        SIGPWR,
-        SIGQUIT,
-        SIGSEGV,
-        SIGSTKFLT,
-        SIGSYS,
-        SIGTERM,
-        SIGTRAP,
-        SIGTSTP,
-        SIGTTIN,
-        SIGTTOU,
-        SIGURG,
-        SIGUSR1,
-        SIGUSR2,
-        SIGVTALRM,
-        SIGWINCH,
-        SIGXFSZ,
-    };
+    pub const SIG_BLOCK: c_int = 0;
+    pub const SIG_UNBLOCK: c_int = 1;
+    pub const SIG_SETMASK: c_int = 2;
 
-    #[cfg(target_os = "redox")]
-    pub use libc::{O_EXLOCK, O_SHLOCK, O_SYMLINK};
+    pub const SIGHUP: Signo = 1;
+    pub const SIGINT: Signo = 2;
+    pub const SIGQUIT: Signo = 3;
+    pub const SIGILL: Signo = 4;
+    pub const SIGTRAP: Signo = 5;
+    pub const SIGABRT: Signo = 6;
+    pub const SIGBUS: Signo = 7;
+    pub const SIGFPE: Signo = 8;
+    pub const SIGKILL: Signo = 9;
+    pub const SIGUSR1: Signo = 10;
+    pub const SIGSEGV: Signo = 11;
+    pub const SIGUSR2: Signo = 12;
+    pub const SIGPIPE: Signo = 13;
+    pub const SIGALRM: Signo = 14;
+    pub const SIGTERM: Signo = 15;
+    pub const SIGSTKFLT: Signo = 16;
+    pub const SIGCHLD: Signo = 17;
+    pub const SIGCONT: Signo = 18;
+    pub const SIGTSTP: Signo = 20;
+    pub const SIGTTIN: Signo = 21;
+    pub const SIGTTOU: Signo = 22;
+    pub const SIGURG: Signo = 23;
+    pub const SIGXFSZ: Signo = 25;
+    pub const SIGVTALRM: Signo = 26;
+    pub const SIGPROF: Signo = 27;
+    pub const SIGWINCH: Signo = 28;
+    pub const SIGIO: Signo = 29;
+    pub const SIGPWR: Signo = 30;
+    pub const SIGSYS: Signo = 31;
 
-    pub const MAP_SHARED: u32 = libc::MAP_SHARED as u32;
-    pub const MAP_PRIVATE: u32 = libc::MAP_PRIVATE as u32;
+    pub const MAP_SHARED: Flagno = 0x0001;
+    pub const MAP_PRIVATE: Flagno = 0x0002;
 
-    pub const PROT_NONE: u32 = libc::PROT_NONE as u32;
-    pub const PROT_READ: u32 = libc::PROT_READ as u32;
-    pub const PROT_WRITE: u32 = libc::PROT_WRITE as u32;
-    pub const PROT_EXEC: u32 = libc::PROT_EXEC as u32;
+    pub const PROT_NONE: c_int = 0x0000;
+    pub const PROT_READ: c_int = 0x0004;
+    pub const PROT_WRITE: c_int = 0x0002;
+    pub const PROT_EXEC: c_int = 0x0001;
 }
 
 pub mod errno {
-    pub use libc::{
-        E2BIG, EACCES, EADDRINUSE, EADDRNOTAVAIL, EADV, EAFNOSUPPORT, EAGAIN, EALREADY, EBADE,
-        EBADF, EBADFD, EBADMSG, EBADR, EBADRQC, EBADSLT, EBFONT, EBUSY, ECANCELED, ECHILD, ECHRNG,
-        ECOMM, ECONNABORTED, ECONNREFUSED, ECONNRESET, EDEADLK, EDEADLOCK, EDESTADDRREQ, EDOM,
-        EDOTDOT, EDQUOT, EEXIST, EFAULT, EFBIG, EHOSTDOWN, EHOSTUNREACH, EIDRM, EILSEQ,
-        EINPROGRESS, EINTR, EINVAL, EIO, EISCONN, EISDIR, EISNAM, EKEYEXPIRED, EKEYREJECTED,
-        EKEYREVOKED, EL2HLT, EL2NSYNC, EL3HLT, EL3RST, ELIBACC, ELIBBAD, ELIBEXEC, ELIBMAX,
-        ELIBSCN, ELNRNG, ELOOP, EMEDIUMTYPE, EMFILE, EMLINK, EMSGSIZE, EMULTIHOP, ENAMETOOLONG,
-        ENAVAIL, ENETDOWN, ENETRESET, ENETUNREACH, ENFILE, ENOANO, ENOBUFS, ENOCSI, ENODEV, ENOENT,
-        ENOEXEC, ENOKEY, ENOLCK, ENOMEDIUM, ENOMEM, ENOMSG, ENONET, ENOPKG, ENOPROTOOPT, ENOSPC,
-        ENOSR, ENOSTR, ENOSYS, ENOTBLK, ENOTCONN, ENOTDIR, ENOTEMPTY, ENOTNAM, ENOTRECOVERABLE,
-        ENOTSOCK, ENOTTY, ENOTUNIQ, ENXIO, EOPNOTSUPP, EOVERFLOW, EOWNERDEAD, EPERM, EPFNOSUPPORT,
-        EPIPE, EPROTO, EPROTONOSUPPORT, EPROTOTYPE, ERANGE, EREMCHG, EREMOTE, EREMOTEIO, ERESTART,
-        EROFS, ESHUTDOWN, ESOCKTNOSUPPORT, ESPIPE, ESRCH, ESRMNT, ESTALE, ESTRPIPE, ETIME,
-        ETIMEDOUT, ETOOMANYREFS, ETXTBSY, EUCLEAN, EUNATCH, EUSERS, EWOULDBLOCK, EXDEV, EXFULL,
-    };
+    use core::ffi::c_int;
+    pub type Errno = c_int;
+
+    pub const EPERM: Errno = 1; /* Operation not permitted */
+    pub const ENOENT: Errno = 2; /* No such file or directory */
+    pub const ESRCH: Errno = 3; /* No such process */
+    pub const EINTR: Errno = 4; /* Interrupted system call */
+    pub const EIO: Errno = 5; /* I/O error */
+    pub const ENXIO: Errno = 6; /* No such device or address */
+    pub const E2BIG: Errno = 7; /* Argument list too long */
+    pub const ENOEXEC: Errno = 8; /* Exec format error */
+    pub const EBADF: Errno = 9; /* Bad file number */
+    pub const ECHILD: Errno = 10; /* No child processes */
+    pub const EAGAIN: Errno = 11; /* Try again */
+    pub const ENOMEM: Errno = 12; /* Out of memory */
+    pub const EACCES: Errno = 13; /* Permission denied */
+    pub const EFAULT: Errno = 14; /* Bad address */
+    pub const ENOTBLK: Errno = 15; /* Block device required */
+    pub const EBUSY: Errno = 16; /* Device or resource busy */
+    pub const EEXIST: Errno = 17; /* File exists */
+    pub const EXDEV: Errno = 18; /* Cross-device link */
+    pub const ENODEV: Errno = 19; /* No such device */
+    pub const ENOTDIR: Errno = 20; /* Not a directory */
+    pub const EISDIR: Errno = 21; /* Is a directory */
+    pub const EINVAL: Errno = 22; /* Invalid argument */
+    pub const ENFILE: Errno = 23; /* File table overflow */
+    pub const EMFILE: Errno = 24; /* Too many open files */
+    pub const ENOTTY: Errno = 25; /* Not a typewriter */
+    pub const ETXTBSY: Errno = 26; /* Text file busy */
+    pub const EFBIG: Errno = 27; /* File too large */
+    pub const ENOSPC: Errno = 28; /* No space left on device */
+    pub const ESPIPE: Errno = 29; /* Illegal seek */
+    pub const EROFS: Errno = 30; /* Read-only file system */
+    pub const EMLINK: Errno = 31; /* Too many links */
+    pub const EPIPE: Errno = 32; /* Broken pipe */
+    pub const EDOM: Errno = 33; /* Math argument out of domain of func */
+    pub const ERANGE: Errno = 34; /* Math result not representable */
+    pub const EDEADLK: Errno = 35; /* Resource deadlock would occur */
+    pub const ENAMETOOLONG: Errno = 36; /* File name too long */
+    pub const ENOLCK: Errno = 37; /* No record locks available */
+    pub const ENOSYS: Errno = 38; /* Function not implemented */
+    pub const ENOTEMPTY: Errno = 39; /* Directory not empty */
+    pub const ELOOP: Errno = 40; /* Too many symbolic links encountered */
+    pub const EWOULDBLOCK: Errno = 41; /* Operation would block */
+    pub const ENOMSG: Errno = 42; /* No message of desired type */
+    pub const EIDRM: Errno = 43; /* Identifier removed */
+    pub const ECHRNG: Errno = 44; /* Channel number out of range */
+    pub const EL2NSYNC: Errno = 45; /* Level 2 not synchronized */
+    pub const EL3HLT: Errno = 46; /* Level 3 halted */
+    pub const EL3RST: Errno = 47; /* Level 3 reset */
+    pub const ELNRNG: Errno = 48; /* Link number out of range */
+    pub const EUNATCH: Errno = 49; /* Protocol driver not attached */
+    pub const ENOCSI: Errno = 50; /* No CSI structure available */
+    pub const EL2HLT: Errno = 51; /* Level 2 halted */
+    pub const EBADE: Errno = 52; /* Invalid exchange */
+    pub const EBADR: Errno = 53; /* Invalid request descriptor */
+    pub const EXFULL: Errno = 54; /* Exchange full */
+    pub const ENOANO: Errno = 55; /* No anode */
+    pub const EBADRQC: Errno = 56; /* Invalid request code */
+    pub const EBADSLT: Errno = 57; /* Invalid slot */
+
+    pub const EDEADLOCK: Errno = 58; /* Resource deadlock would occur */
+    pub const EBFONT: Errno = 59; /* Bad font file format */
+    pub const ENOSTR: Errno = 60; /* Device not a stream */
+    //pub const ENODATA: Errno = 61; /* No data available */
+    pub const ETIME: Errno = 62; /* Timer expired */
+    pub const ENOSR: Errno = 63; /* Out of streams resources */
+    pub const ENONET: Errno = 64; /* Machine is not on the network */
+    pub const ENOPKG: Errno = 65; /* Package not installed */
+    pub const EREMOTE: Errno = 66; /* Object is remote */
+    //pub const ENOLINK: Errno = 67; /* Link has been severed */
+    pub const EADV: Errno = 68; /* Advertise error */
+    pub const ESRMNT: Errno = 69; /* Srmount error */
+    pub const ECOMM: Errno = 70; /* Communication error on send */
+    pub const EPROTO: Errno = 71; /* Protocol error */
+    pub const EMULTIHOP: Errno = 72; /* Multihop attempted */
+    pub const EDOTDOT: Errno = 73; /* RFS specific error */
+    pub const EBADMSG: Errno = 74; /* Not a data message */
+    pub const EOVERFLOW: Errno = 75; /* Value too large for defined data type */
+    pub const ENOTUNIQ: Errno = 76; /* Name not unique on network */
+    pub const EBADFD: Errno = 77; /* File descriptor in bad state */
+    pub const EREMCHG: Errno = 78; /* Remote address changed */
+    pub const ELIBACC: Errno = 79; /* Can not access a needed shared library */
+    pub const ELIBBAD: Errno = 80; /* Accessing a corrupted shared library */
+    pub const ELIBSCN: Errno = 81; /* .lib section in a.out corrupted */
+    /* Attempting to link in too many shared libraries */
+    pub const ELIBMAX: Errno = 82;
+    pub const ELIBEXEC: Errno = 83; /* Cannot exec a shared library directly */
+    pub const EILSEQ: Errno = 84; /* Illegal byte sequence */
+    /* Interrupted system call should be restarted */
+    pub const ERESTART: Errno = 85;
+    pub const ESTRPIPE: Errno = 86; /* Streams pipe error */
+    pub const EUSERS: Errno = 87; /* Too many users */
+    pub const ENOTSOCK: Errno = 88; /* Socket operation on non-socket */
+    pub const EDESTADDRREQ: Errno = 89; /* Destination address required */
+    pub const EMSGSIZE: Errno = 90; /* Message too long */
+    pub const EPROTOTYPE: Errno = 91; /* Protocol wrong type for socket */
+    pub const ENOPROTOOPT: Errno = 92; /* Protocol not available */
+    pub const EPROTONOSUPPORT: Errno = 93; /* Protocol not supported */
+    pub const ESOCKTNOSUPPORT: Errno = 94; /* Socket type not supported */
+    /* Operation not supported on transport endpoint */
+    pub const EOPNOTSUPP: Errno = 95;
+    //pub const ENOTSUP: Errno = EOPNOTSUPP;
+    pub const EPFNOSUPPORT: Errno = 96; /* Protocol family not supported */
+    /* Address family not supported by protocol */
+    pub const EAFNOSUPPORT: Errno = 97;
+    pub const EADDRINUSE: Errno = 98; /* Address already in use */
+    pub const EADDRNOTAVAIL: Errno = 99; /* Cannot assign requested address */
+    pub const ENETDOWN: Errno = 100; /* Network is down */
+    pub const ENETUNREACH: Errno = 101; /* Network is unreachable */
+    /* Network dropped connection because of reset */
+    pub const ENETRESET: Errno = 102;
+    pub const ECONNABORTED: Errno = 103; /* Software caused connection abort */
+    pub const ECONNRESET: Errno = 104; /* Connection reset by peer */
+    pub const ENOBUFS: Errno = 105; /* No buffer space available */
+    pub const EISCONN: Errno = 106; /* Transport endpoint is already connected */
+    pub const ENOTCONN: Errno = 107; /* Transport endpoint is not connected */
+    /* Cannot send after transport endpoint shutdown */
+    pub const ESHUTDOWN: Errno = 108;
+    pub const ETOOMANYREFS: Errno = 109; /* Too many references: cannot splice */
+    pub const ETIMEDOUT: Errno = 110; /* Connection timed out */
+    pub const ECONNREFUSED: Errno = 111; /* Connection refused */
+    pub const EHOSTDOWN: Errno = 112; /* Host is down */
+    pub const EHOSTUNREACH: Errno = 113; /* No route to host */
+    pub const EALREADY: Errno = 114; /* Operation already in progress */
+    pub const EINPROGRESS: Errno = 115; /* Operation now in progress */
+    pub const ESTALE: Errno = 116; /* Stale NFS file handle */
+    pub const EUCLEAN: Errno = 117; /* Structure needs cleaning */
+    pub const ENOTNAM: Errno = 118; /* Not a XENIX named type file */
+    pub const ENAVAIL: Errno = 119; /* No XENIX semaphores available */
+    pub const EISNAM: Errno = 120; /* Is a named type file */
+
+    pub const EREMOTEIO: Errno = 121; /* Remote I/O error */
+    pub const EDQUOT: Errno = 122; /* Quota exceeded */
+    pub const ENOMEDIUM: Errno = 123; /* No medium found */
+    pub const EMEDIUMTYPE: Errno = 124; /* Wrong medium type */
+    pub const ECANCELED: Errno = 125; /* Operation Canceled */
+    pub const ENOKEY: Errno = 126; /* Required key not available */
+    pub const EKEYEXPIRED: Errno = 127; /* Key has expired */
+    pub const EKEYREVOKED: Errno = 128; /* Key has been revoked */
+    pub const EKEYREJECTED: Errno = 129; /* Key was rejected by service */
+    pub const EOWNERDEAD: Errno = 130; /* Owner died */
+    pub const ENOTRECOVERABLE: Errno = 131; /* State not recoverable */
 }
+
+#[allow(non_camel_case_types)]
 pub mod data {
-    pub use libc::sigaction as SigAction;
-    pub use libc::stat as Stat;
-    pub use libc::statvfs as StatVfs;
-    pub use libc::timespec as TimeSpec;
-    pub use libc::iovec as IoVec;
+    use core::ffi::c_void;
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct SigAction {
+        pub sa_flags: u64,
+        pub sa_mask: u64,
+        // sa_sigaction and sa_restorer with both either be 64 bit or 32 bit, depending on the target architecture.
+        // So they will be self-aligning.
+        pub sa_sigaction: usize,
+        pub sa_restorer: Option<extern "C" fn()>,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct Stat {
+        pub st_dev: u64,
+        pub st_ino: u64,
+        pub st_rdev: u64,
+        pub st_size: u64,
+        pub st_blksize: u64,
+        pub st_blocks: u64,
+
+        // All times use 64-bit seconds to avoid the year 2038 problem.
+        pub st_atime: i64,
+        pub st_mtime: i64,
+        pub st_ctime: i64,
+        pub st_atime_nsec: i32,
+        pub st_mtime_nsec: i32,
+        pub st_ctime_nsec: i32,
+
+        pub st_nlink: u32,
+        pub st_uid: u32,
+        pub st_gid: u32,
+        pub st_mode: u16,
+        _pad: [u8; 6],
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct StatVfs {
+        // TODO: This was all `c_ulong` in the original import from libc, but other areas of Redox seem to
+        // prefer `u64`. Embracing u64 makes alignemnt easy.
+        pub f_bsize: u64,
+        pub f_frsize: u64,
+        pub f_blocks: u64,
+        pub f_bfree: u64,
+        pub f_bavail: u64,
+        pub f_files: u64,
+        pub f_ffree: u64,
+        pub f_favail: u64,
+        pub f_fsid: u64,
+        pub f_flag: u64,
+        pub f_namemax: u64,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct TimeSpec {
+        // Use 64-bit seconds to avoid the year 2038 problem.
+        pub tv_sec: i64,
+        pub tv_nsec: i32,
+        _pad: [u8; 4],
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct IoVec {
+        pub iov_base: *mut c_void,
+        pub iov_len: usize,
+    }
 
     // TODO: Remove
     pub fn timespec_from_mut_bytes(bytes: &mut [u8]) -> &mut TimeSpec {
@@ -366,37 +577,26 @@ pub mod call {
     #[inline]
     pub fn open(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
         let path = path.as_ref();
-        Ok(Error::demux(unsafe {
-            redox_open_v1(path.as_ptr(), path.len(), flags as u32, mode)
-        })?)
+        Error::demux(unsafe { redox_open_v1(path.as_ptr(), path.len(), flags as u32, mode) })
     }
     #[inline]
     pub fn openat(fd: usize, path: impl AsRef<[u8]>, flags: i32) -> Result<usize> {
         let path = path.as_ref();
-        Ok(Error::demux(unsafe {
-            redox_openat_v1(fd, path.as_ptr(), path.len(), flags as u32)
-        })?)
-
+        Error::demux(unsafe { redox_openat_v1(fd, path.as_ptr(), path.len(), flags as u32) })
     }
     #[inline]
     pub fn dup(fd: usize, buf: impl AsRef<[u8]>) -> Result<usize> {
         let buf = buf.as_ref();
-        Ok(Error::demux(unsafe {
-            redox_dup_v1(fd, buf.as_ptr(), buf.len())
-        })?)
+        Error::demux(unsafe { redox_dup_v1(fd, buf.as_ptr(), buf.len()) })
     }
     #[inline]
     pub fn dup2(old_fd: usize, new_fd: usize, buf: impl AsRef<[u8]>) -> Result<usize> {
         let buf = buf.as_ref();
-        Ok(Error::demux(unsafe {
-            redox_dup2_v1(old_fd, new_fd, buf.as_ptr(), buf.len())
-        })?)
+        Error::demux(unsafe { redox_dup2_v1(old_fd, new_fd, buf.as_ptr(), buf.len()) })
     }
     #[inline]
     pub fn read(raw_fd: usize, buf: &mut [u8]) -> Result<usize> {
-        Ok(Error::demux(unsafe {
-            redox_read_v1(raw_fd, buf.as_mut_ptr(), buf.len())
-        })?)
+        Error::demux(unsafe { redox_read_v1(raw_fd, buf.as_mut_ptr(), buf.len()) })
     }
     #[inline]
     pub fn write(raw_fd: usize, buf: &[u8]) -> Result<usize> {
@@ -573,8 +773,6 @@ pub mod call {
         // no-op
         let iovecs = ioslice::IoSlice::cast_to_raw_iovecs(names);
 
-        unsafe {
-            Error::demux(redox_mkns_v1(iovecs.as_ptr(), iovecs.len(), 0))
-        }
+        unsafe { Error::demux(redox_mkns_v1(iovecs.as_ptr(), iovecs.len(), 0)) }
     }
 }
