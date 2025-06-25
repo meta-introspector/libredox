@@ -108,10 +108,10 @@ pub mod error {
 }
 
 pub mod flag {
+    pub type Clockno = u32;
     pub type Flagno = u32;
     pub type Protno = u32;
-    pub type Signo = usize;
-    use core::ffi::c_int;
+    pub type Signo = u32;
 
     // O_flags are all in the upper 16 bits, so they can be combined with mode flags in the lower 16 bits.
     pub const O_RDONLY: Flagno = 0x0001_0000;
@@ -133,12 +133,12 @@ pub mod flag {
     pub const O_SYMLINK: Flagno = 0x4000_0000;
     pub const O_NOFOLLOW: Flagno = 0x8000_0000;
 
-    pub const CLOCK_REALTIME: Flagno = 1;
-    pub const CLOCK_MONOTONIC: Flagno = 4;
+    pub const CLOCK_REALTIME: Clockno = 1;
+    pub const CLOCK_MONOTONIC: Clockno = 4;
 
-    pub const SIG_BLOCK: c_int = 0;
-    pub const SIG_UNBLOCK: c_int = 1;
-    pub const SIG_SETMASK: c_int = 2;
+    pub const SIG_BLOCK: Signo = 0;
+    pub const SIG_UNBLOCK: Signo = 1;
+    pub const SIG_SETMASK: Signo = 2;
 
     pub const SIGHUP: Signo = 1;
     pub const SIGINT: Signo = 2;
@@ -460,31 +460,31 @@ extern "C" {
     fn redox_get_egid_v1() -> RawResult;
     fn redox_get_rgid_v1() -> RawResult;
     fn redox_setrens_v1(rns: usize, ens: usize) -> RawResult;
-    fn redox_mkns_v1(names: *const data::IoVec, num_names: usize, _flags: u32) -> RawResult;
+    fn redox_mkns_v1(names: *const data::IoVec, num_names: usize, _flags: flag::Flagno) -> RawResult;
 
-    fn redox_kill_v1(pid: usize, signal: u32) -> RawResult;
+    fn redox_kill_v1(pid: usize, signal: flag::Signo) -> RawResult;
     fn redox_waitpid_v1(pid: usize, status: *mut i32, options: u32) -> RawResult;
 
     fn redox_sigprocmask_v1(how: u32, new: *const u64, old: *mut u64) -> RawResult;
     fn redox_sigaction_v1(
-        signal: u32,
+        signal: flag::Signo,
         new: *const data::SigAction,
         old: *mut data::SigAction,
     ) -> RawResult;
 
-    fn redox_clock_gettime_v1(clock: usize, ts: *mut data::TimeSpec) -> RawResult;
+    fn redox_clock_gettime_v1(clock: flag::Clockno, ts: *mut data::TimeSpec) -> RawResult;
 
     fn redox_mmap_v1(
         addr: *mut (),
         unaligned_len: usize,
-        prot: u32,
-        flags: u32,
+        prot: flag::Protno,
+        flags: flag::Flagno,
         fd: usize,
         offset: u64,
     ) -> RawResult;
     fn redox_munmap_v1(addr: *mut (), unaligned_len: usize) -> RawResult;
 
-    fn redox_strerror_v1(dst: *mut u8, dst_len: *mut usize, error: u32) -> RawResult;
+    fn redox_strerror_v1(dst: *mut u8, dst_len: *mut usize, error: errno::Errno) -> RawResult;
 }
 
 #[cfg(feature = "call")]
@@ -493,10 +493,10 @@ pub struct Fd(usize);
 #[cfg(feature = "call")]
 impl Fd {
     #[inline]
-    pub fn open(path: &str, flags: u32, mode: u16) -> Result<Self> {
+    pub fn open(path: &str, flags: flag::Flagno, mode: u16) -> Result<Self> {
         Ok(Self(call::open(path, flags, mode)?))
     }
-    pub fn openat(&self, path: &str, flags: u32) -> Result<Self> {
+    pub fn openat(&self, path: &str, flags: flag::Flagno) -> Result<Self> {
         Ok(Self(call::openat(self.raw(), path, flags)?))
     }
     #[inline]
@@ -576,12 +576,12 @@ pub mod call {
 
     /// flags and mode are binary compatible with libc
     #[inline]
-    pub fn open(path: impl AsRef<str>, flags: u32, mode: u16) -> Result<usize> {
+    pub fn open(path: impl AsRef<str>, flags: flag::Flagno, mode: u16) -> Result<usize> {
         let path = path.as_ref();
         Error::demux(unsafe { redox_open_v1(path.as_ptr(), path.len(), flags, mode) })
     }
     #[inline]
-    pub fn openat(fd: usize, path: impl AsRef<[u8]>, flags: u32) -> Result<usize> {
+    pub fn openat(fd: usize, path: impl AsRef<[u8]>, flags: flag::Flagno) -> Result<usize> {
         let path = path.as_ref();
         Error::demux(unsafe { redox_openat_v1(fd, path.as_ptr(), path.len(), flags) })
     }
@@ -683,14 +683,14 @@ pub mod call {
         Error::demux(unsafe { redox_waitpid_v1(pid, status as *mut i32, options as u32) })
     }
     #[inline]
-    pub fn kill(pid: usize, signal: u32) -> Result<()> {
+    pub fn kill(pid: usize, signal: flag::Signo) -> Result<()> {
         Error::demux(unsafe { redox_kill_v1(pid, signal) }).map(|_| ())
     }
     #[inline]
-    pub fn clock_gettime(clock: i32) -> Result<data::TimeSpec> {
+    pub fn clock_gettime(clock: flag::Clockno) -> Result<data::TimeSpec> {
         unsafe {
             let mut ret = MaybeUninit::uninit();
-            Error::demux(redox_clock_gettime_v1(clock as usize, ret.as_mut_ptr()))?;
+            Error::demux(redox_clock_gettime_v1(clock, ret.as_mut_ptr()))?;
             Ok(ret.assume_init())
         }
     }
@@ -711,13 +711,13 @@ pub mod call {
     }
     #[inline]
     pub fn sigaction(
-        signal: i32,
+        signal: flag::Signo,
         newact: Option<&data::SigAction>,
         oldact: Option<&mut data::SigAction>,
     ) -> Result<()> {
         Error::demux(unsafe {
             redox_sigaction_v1(
-                signal as u32,
+                signal,
                 newact.map_or(core::ptr::null(), |m| m),
                 oldact.map_or(core::ptr::null_mut(), |m| m),
             )
