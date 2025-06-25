@@ -492,10 +492,10 @@ pub struct Fd(usize);
 #[cfg(feature = "call")]
 impl Fd {
     #[inline]
-    pub fn open(path: &str, flags: i32, mode: u16) -> Result<Self> {
+    pub fn open(path: &str, flags: u32, mode: u16) -> Result<Self> {
         Ok(Self(call::open(path, flags, mode)?))
     }
-    pub fn openat(&self, path: &str, flags: i32) -> Result<Self> {
+    pub fn openat(&self, path: &str, flags: u32) -> Result<Self> {
         Ok(Self(call::openat(self.raw(), path, flags)?))
     }
     #[inline]
