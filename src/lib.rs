@@ -575,14 +575,14 @@ pub mod call {
 
     /// flags and mode are binary compatible with libc
     #[inline]
-    pub fn open(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
+    pub fn open(path: impl AsRef<str>, flags: u32, mode: u16) -> Result<usize> {
         let path = path.as_ref();
-        Error::demux(unsafe { redox_open_v1(path.as_ptr(), path.len(), flags as u32, mode) })
+        Error::demux(unsafe { redox_open_v1(path.as_ptr(), path.len(), flags, mode) })
     }
     #[inline]
-    pub fn openat(fd: usize, path: impl AsRef<[u8]>, flags: i32) -> Result<usize> {
+    pub fn openat(fd: usize, path: impl AsRef<[u8]>, flags: u32) -> Result<usize> {
         let path = path.as_ref();
-        Error::demux(unsafe { redox_openat_v1(fd, path.as_ptr(), path.len(), flags as u32) })
+        Error::demux(unsafe { redox_openat_v1(fd, path.as_ptr(), path.len(), flags) })
     }
     #[inline]
     pub fn dup(fd: usize, buf: impl AsRef<[u8]>) -> Result<usize> {
