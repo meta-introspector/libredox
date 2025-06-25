@@ -109,6 +109,7 @@ pub mod error {
 
 pub mod flag {
     pub type Flagno = u32;
+    pub type Protno = u32;
     pub type Signo = usize;
     use core::ffi::c_int;
 
@@ -172,10 +173,10 @@ pub mod flag {
     pub const MAP_SHARED: Flagno = 0x0001;
     pub const MAP_PRIVATE: Flagno = 0x0002;
 
-    pub const PROT_NONE: c_int = 0x0000;
-    pub const PROT_READ: c_int = 0x0004;
-    pub const PROT_WRITE: c_int = 0x0002;
-    pub const PROT_EXEC: c_int = 0x0001;
+    pub const PROT_NONE: Protno = 0x0000;
+    pub const PROT_READ: Protno = 0x0004;
+    pub const PROT_WRITE: Protno = 0x0002;
+    pub const PROT_EXEC: Protno = 0x0001;
 }
 
 pub mod errno {
@@ -728,8 +729,8 @@ pub mod call {
     pub struct MmapArgs {
         pub addr: *mut (),
         pub length: usize,
-        pub prot: u32,
-        pub flags: u32,
+        pub prot: flag::Protno,
+        pub flags: flag::Flagno,
         pub fd: usize,
         pub offset: u64,
     }
