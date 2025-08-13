@@ -296,8 +296,10 @@ extern "C" {
         metadata: *const u64,
         metadata_len: usize,
     ) -> RawResult;
-
     fn redox_get_socket_token_v0(fd: usize, payload: *mut u8, payload_len: usize) -> RawResult;
+
+    fn redox_set_namespace_fd_v0(fd: usize);
+    fn redox_nsopen_v0(path_base: *const u8, path_len: usize, flags: u32, mode: u16) -> RawResult;
 }
 
 #[cfg(feature = "call")]
@@ -712,5 +714,17 @@ pub mod call {
     #[inline]
     pub fn get_socket_token(fd: usize, buf: &mut [u8]) -> Result<usize> {
         Error::demux(unsafe { redox_get_socket_token_v0(fd, buf.as_mut_ptr(), buf.len()) })
+    }
+
+    #[inline]
+    pub fn set_namespace_fd(fd: usize) {
+        unsafe { redox_set_namespace_fd_v0(fd) }
+    }
+    #[inline]
+    pub fn nsopen(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
+        let path = path.as_ref();
+        Ok(Error::demux(unsafe {
+            redox_nsopen_v0(path.as_ptr(), path.len(), flags as u32, mode)
+        })?)
     }
 }
