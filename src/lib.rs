@@ -298,7 +298,7 @@ extern "C" {
     ) -> RawResult;
     fn redox_get_socket_token_v0(fd: usize, payload: *mut u8, payload_len: usize) -> RawResult;
 
-    fn redox_set_namespace_fd_v0(fd: usize);
+    fn redox_set_namespace_fd_v0(fd: usize) -> RawResult;
     fn redox_nsopen_v0(path_base: *const u8, path_len: usize, flags: u32, mode: u16) -> RawResult;
 }
 
@@ -717,8 +717,8 @@ pub mod call {
     }
 
     #[inline]
-    pub fn set_namespace_fd(fd: usize) {
-        unsafe { redox_set_namespace_fd_v0(fd) }
+    pub fn set_namespace_fd(fd: usize) -> Result<()> {
+        Error::demux(unsafe { redox_set_namespace_fd_v0(fd) }).map(|_| ())
     }
     #[inline]
     pub fn nsopen(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
