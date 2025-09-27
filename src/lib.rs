@@ -263,6 +263,7 @@ extern "C" {
 
     fn redox_setrens_v1(rns: usize, ens: usize) -> RawResult;
     fn redox_mkns_v1(names: *const data::IoVec, num_names: usize, _flags: u32) -> RawResult;
+    fn redox_mkns2_v1(names: *const u8, names_len: usize) -> RawResult;
 
     fn redox_kill_v1(pid: usize, signal: u32) -> RawResult;
     fn redox_waitpid_v1(pid: usize, status: *mut i32, options: u32) -> RawResult;
@@ -709,6 +710,10 @@ pub mod call {
         let iovecs = ioslice::IoSlice::cast_to_raw_iovecs(names);
 
         unsafe { Error::demux(redox_mkns_v1(iovecs.as_ptr(), iovecs.len(), 0)) }
+    }
+
+    pub fn mkns2(names: &[u8]) -> Result<usize> {
+        Error::demux(unsafe { redox_mkns2_v1(names.as_ptr(), names.len()) })
     }
 
     #[inline]
