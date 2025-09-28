@@ -301,6 +301,7 @@ extern "C" {
 
     fn redox_set_namespace_fd_v0(fd: usize) -> RawResult;
     fn redox_nsopen_v0(path_base: *const u8, path_len: usize, flags: u32, mode: u16) -> RawResult;
+    fn redox_register_scheme_v0(cap_fd: usize) -> RawResult;
 }
 
 #[cfg(feature = "call")]
@@ -728,8 +729,10 @@ pub mod call {
     #[inline]
     pub fn nsopen(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
         let path = path.as_ref();
-        Ok(Error::demux(unsafe {
-            redox_nsopen_v0(path.as_ptr(), path.len(), flags as u32, mode)
-        })?)
+        Error::demux(unsafe { redox_nsopen_v0(path.as_ptr(), path.len(), flags as u32, mode) })
+    }
+    #[inline]
+    pub fn register_scheme(cap_fd: usize) -> Result<()> {
+        Error::demux(unsafe { redox_register_scheme_v0(cap_fd) }).map(|_| ())
     }
 }
