@@ -244,8 +244,6 @@ extern "C" {
     fn redox_futimens_v1(fd: usize, times: *const data::TimeSpec) -> RawResult;
     fn redox_close_v1(fd: usize) -> RawResult;
 
-    fn redox_getdents_v0(fd: usize, buf: *mut u8, buf_len: usize, opaque: u64) -> RawResult;
-
     // NOTE: While the Redox kernel currently doesn't distinguish between threads and processes,
     // the return value of this function is expected to be treated as a process ID and not a thread
     // ID.
@@ -570,11 +568,6 @@ pub mod call {
                 metadata.len(),
             )
         })?)
-    }
-
-    #[inline]
-    pub fn getdents(fd: usize, buf: &mut [u8], opaque: u64) -> Result<usize> {
-        Error::demux(unsafe { redox_getdents_v0(fd, buf.as_mut_ptr(), buf.len(), opaque) })
     }
 
     #[inline]
