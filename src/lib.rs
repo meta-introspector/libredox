@@ -265,7 +265,6 @@ extern "C" {
 
     fn redox_setrens_v1(rns: usize, ens: usize) -> RawResult;
     fn redox_mkns_v1(names: *const data::IoVec, num_names: usize, _flags: u32) -> RawResult;
-    fn redox_mkns2_v0(names: *const data::IoVec, num_names: usize, _flags: u32) -> RawResult;
 
     fn redox_kill_v1(pid: usize, signal: u32) -> RawResult;
     fn redox_waitpid_v1(pid: usize, status: *mut i32, options: u32) -> RawResult;
@@ -302,7 +301,6 @@ extern "C" {
     fn redox_get_socket_token_v0(fd: usize, payload: *mut u8, payload_len: usize) -> RawResult;
 
     fn redox_set_namespace_fd_v0(fd: usize) -> RawResult;
-    fn redox_nsopen_v0(path_base: *const u8, path_len: usize, flags: u32, mode: u16) -> RawResult;
     fn redox_register_scheme_v0(cap_fd: usize) -> RawResult;
 }
 
@@ -711,27 +709,13 @@ pub mod call {
     }
 
     #[inline]
-    #[cfg(feature = "mkns")]
-    pub fn mkns2(names: &[ioslice::IoSlice]) -> Result<usize> {
-        // no-op
-        let iovecs = ioslice::IoSlice::cast_to_raw_iovecs(names);
-
-        unsafe { Error::demux(redox_mkns2_v0(iovecs.as_ptr(), iovecs.len(), 0)) }
-    }
-
-    #[inline]
     pub fn get_socket_token(fd: usize, buf: &mut [u8]) -> Result<usize> {
         Error::demux(unsafe { redox_get_socket_token_v0(fd, buf.as_mut_ptr(), buf.len()) })
     }
 
     #[inline]
-    pub fn set_namespace_fd(fd: usize) -> Result<()> {
-        Error::demux(unsafe { redox_set_namespace_fd_v0(fd) }).map(|_| ())
-    }
-    #[inline]
-    pub fn nsopen(path: impl AsRef<str>, flags: i32, mode: u16) -> Result<usize> {
-        let path = path.as_ref();
-        Error::demux(unsafe { redox_nsopen_v0(path.as_ptr(), path.len(), flags as u32, mode) })
+    pub fn set_namespace_fd(fd: usize) -> Result<usize> {
+        Error::demux(unsafe { redox_set_namespace_fd_v0(fd) })
     }
     #[inline]
     pub fn register_scheme(cap_fd: usize) -> Result<()> {
