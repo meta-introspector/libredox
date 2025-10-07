@@ -259,7 +259,6 @@ extern "C" {
     fn redox_get_rgid_v1() -> RawResult;
 
     fn redox_get_ens_v0() -> RawResult;
-
     // This function is used to get the credentials, pid, euid, egid etc. of the process with the target pid.
     fn redox_get_proc_credentials_v1(cap_fd: usize, target_pid: usize, buf: &mut [u8])
         -> RawResult;
@@ -299,8 +298,10 @@ extern "C" {
         metadata: *const u64,
         metadata_len: usize,
     ) -> RawResult;
-
     fn redox_get_socket_token_v0(fd: usize, payload: *mut u8, payload_len: usize) -> RawResult;
+
+    fn redox_set_namespace_fd_v0(fd: usize) -> RawResult;
+    fn redox_register_scheme_v0(cap_fd: usize) -> RawResult;
 }
 
 #[cfg(feature = "call")]
@@ -710,5 +711,14 @@ pub mod call {
     #[inline]
     pub fn get_socket_token(fd: usize, buf: &mut [u8]) -> Result<usize> {
         Error::demux(unsafe { redox_get_socket_token_v0(fd, buf.as_mut_ptr(), buf.len()) })
+    }
+
+    #[inline]
+    pub fn set_namespace_fd(fd: usize) -> Result<usize> {
+        Error::demux(unsafe { redox_set_namespace_fd_v0(fd) })
+    }
+    #[inline]
+    pub fn register_scheme(cap_fd: usize) -> Result<()> {
+        Error::demux(unsafe { redox_register_scheme_v0(cap_fd) }).map(|_| ())
     }
 }
